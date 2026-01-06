@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Game Bầu Cua Tôm Cá - Phiên Bản Pro</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* --- CSS GIAO DIỆN CHÍNH --- */
+      :root {
+        --primary-color: #d32f2f; /* Đỏ Tết */
+        --secondary-color: #fbc02d; /* Vàng kim */
+        --bg-color: #ffebee;
+        --chip-active: #ffeb3b;
+      }
+
+      body {
+        font-family: "Roboto", sans-serif;
+        background-color: var(--bg-color);
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        user-select: none;
+        overflow-x: hidden;
+        padding-bottom: 50px;
+      }
+
+      h1 {
+        color: var(--primary-color);
+        text-shadow: 2px 2px var(--secondary-color);
+        margin-top: 10px;
+        font-size: 2rem;
+        text-align: center;
+      }
+
+      /* Xúc Xắc */
+      .dice-container {
+        display: flex;
+        gap: 15px;
+        margin: 15px 0;
+        background: #fff;
+        padding: 15px;
+        border-radius: 15px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      }
+
+      .dice {
+        width: 60px;
+        height: 60px;
+        background-color: var(--primary-color);
+        border-radius: 12px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 35px;
+        border: 3px solid var(--secondary-color);
+        color: white;
+      }
+
+      .shaking {
+        animation: shake 0.5s infinite;
+      }
+      @keyframes shake {
+        0% {
+          transform: translate(1px, 1px) rotate(0deg);
+        }
+        25% {
+          transform: translate(-2px, -2px) rotate(-5deg);
+        }
+        50% {
+          transform: translate(2px, 2px) rotate(5deg);
+        }
+        75% {
+          transform: translate(-1px, 2px) rotate(0deg);
+        }
+        100% {
+          transform: translate(1px, -2px) rotate(-2deg);
+        }
+      }
+
+      /* Thông tin & Nút Nạp Rút */
+      .top-bar {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .balance-box {
+        background: white;
+        padding: 8px 15px;
+        border-radius: 20px;
+        border: 2px solid var(--secondary-color);
+        font-weight: bold;
+        font-size: 1.1rem;
+        min-width: 150px;
+        text-align: center;
+      }
+
+      .action-btn {
+        padding: 8px 15px;
+        border: none;
+        border-radius: 15px;
+        font-weight: bold;
+        cursor: pointer;
+        color: white;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+      }
+      .btn-deposit {
+        background: #2e7d32;
+      }
+      .btn-withdraw {
+        background: #c62828;
+      }
+
+      .timer {
+        color: var(--primary-color);
+        font-size: 1.3rem;
+        font-weight: bold;
+        margin: 10px 0;
+      }
+
+      /* THANH CHỌN CHIP (MỚI) */
+      .chip-bar {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        max-width: 95%;
+        padding: 10px;
+        background: rgba(255, 255, 255, 0.5);
+        border-radius: 15px;
+        margin-bottom: 15px;
+        justify-content: flex-start; /* Để scroll ngang trên mobile */
+      }
+      /* Ẩn thanh cuộn nhưng vẫn scroll được */
+      .chip-bar::-webkit-scrollbar {
+        height: 0;
+        width: 0;
+      }
+
+      .chip {
+        min-width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        border: 2px dashed white;
+        background: linear-gradient(145deg, #1e88e5, #1565c0);
+        color: white;
+        font-weight: bold;
+        font-size: 0.8rem;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        box-shadow: 0 3px 5px rgba(0, 0, 0, 0.3);
+        transition: 0.2s;
+        flex-shrink: 0;
+      }
+
+      /* Màu sắc riêng cho từng chip để dễ nhìn */
+      .chip[data-val="5000"] {
+        background: #795548;
+      }
+      .chip[data-val="10000"] {
+        background: #1976d2;
+      }
+      .chip[data-val="20000"] {
+        background: #388e3c;
+      }
+      .chip[data-val="50000"] {
+        background: #fbc02d;
+        color: #d32f2f;
+        border: 2px solid #d32f2f;
+      }
+      .chip[data-val="100000"] {
+        background: #e64a19;
+      }
+      .chip[data-val="200000"] {
+        background: #5e35b1;
+      }
+      .chip[data-val="500000"] {
+        background: #212121;
+        border: 2px solid gold;
+        color: gold;
+      }
+
+      .chip.active {
+        transform: scale(1.15) translateY(-5px);
+        box-shadow: 0 10px 15px rgba(0, 0, 0, 0.3);
+        border: 3px solid white;
+        z-index: 10;
+      }
+
+      /* Bàn Cược */
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        max-width: 600px;
+        width: 96%;
+        margin-bottom: 20px;
+      }
+
+      .bet-box {
+        background-color: white;
+        border: 2px solid var(--primary-color);
+        border-radius: 10px;
+        padding: 5px;
+        text-align: center;
+        cursor: pointer;
+        position: relative;
+        transition: 0.2s;
+      }
+      .bet-box.disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        filter: grayscale(0.6);
+      }
+      .bet-box:active {
+        transform: scale(0.95);
+      }
+
+      .animal-icon {
+        font-size: 45px;
+        display: block;
+      }
+      .bet-amount {
+        background: var(--secondary-color);
+        color: #d32f2f;
+        padding: 2px 6px;
+        border-radius: 5px;
+        font-weight: bold;
+        font-size: 0.85rem;
+        display: inline-block;
+        min-width: 40px;
+      }
+
+      /* Nút Start */
+      #btn-start {
+        padding: 12px 50px;
+        font-size: 1.3rem;
+        background-color: var(--primary-color);
+        color: white;
+        border: none;
+        border-radius: 30px;
+        cursor: pointer;
+        font-weight: bold;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        animation: pulse 2s infinite;
+      }
+      @keyframes pulse {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.05);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      /* Modal Kết Quả (Giữ nguyên nhưng bỏ nạp rút bên trong) */
+      .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.7);
+        align-items: center;
+        justify-content: center;
+      }
+      .modal-content {
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 20px;
+        text-align: center;
+        width: 85%;
+        max-width: 350px;
+        border: 4px solid var(--secondary-color);
+      }
+      .btn-close {
+        background-color: #28a745;
+        color: white;
+        border: none;
+        width: 100%;
+        padding: 12px;
+        border-radius: 10px;
+        margin-top: 15px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      /* Thông báo nhỏ */
+      #message-overlay {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 20px;
+        z-index: 2000;
+        display: none;
+        font-weight: bold;
+      }
+
+      .blink {
+        animation: blink 0.5s 3;
+      }
+      @keyframes blink {
+        0% {
+          color: red;
+        }
+        50% {
+          color: gold;
+        }
+        100% {
+          color: red;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🏮 BẦU CUA PRO 🏮</h1>
+
+    <div id="message-overlay"></div>
+
+    <div class="top-bar">
+      <div class="balance-box">💰 <span id="balance">0</span></div>
+      <button class="action-btn btn-deposit" onclick="promptAddMoney()">
+        ➕ Nạp
+      </button>
+      <button class="action-btn btn-withdraw" onclick="promptWithdraw()">
+        ➖ Rút
+      </button>
+    </div>
+
+    <div class="timer">⏳ <span id="countdown">0</span>s</div>
+
+    <div class="dice-container">
+      <div class="dice" id="dice1">❓</div>
+      <div class="dice" id="dice2">❓</div>
+      <div class="dice" id="dice3">❓</div>
+    </div>
+
+    <div style="font-size: 0.9rem; margin-bottom: 5px; color: #555">
+      ▼ Chọn mệnh giá cược (Chip) ▼
+    </div>
+    <div class="chip-bar" id="chip-container"></div>
+
+    <div class="board" id="game-board"></div>
+
+    <div class="controls">
+      <button id="btn-start" onclick="startGame()">XÓC NGAY</button>
+    </div>
+
+    <div id="result-modal" class="modal">
+      <div class="modal-content">
+        <h2 style="color: var(--primary-color); margin: 0">✨ KẾT QUẢ ✨</h2>
+        <div
+          style="
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 15px 0;
+            font-size: 35px;
+            background: #eee;
+            padding: 10px;
+            border-radius: 10px;
+          "
+          id="modal-dice-display"
+        ></div>
+        <div id="modal-message"></div>
+
+        <h3 style="margin-top: 15px; font-size: 1rem; text-align: left">
+          📜 Lịch sử 5 ván:
+        </h3>
+        <ul
+          id="history"
+          style="
+            list-style: none;
+            padding: 0;
+            text-align: left;
+            font-size: 0.85rem;
+            max-height: 100px;
+            overflow-y: auto;
+          "
+        ></ul>
+
+        <button class="btn-close" onclick="closeModal()">CHƠI TIẾP</button>
+      </div>
+    </div>
+
+    <script>
+      // --- CẤU HÌNH ---
+      const animals = [
+        { id: "nai", name: "Nai", icon: "🦌" },
+        { id: "bau", name: "Bầu", icon: "🥒" },
+        { id: "ga", name: "Gà", icon: "🐔" },
+        { id: "ca", name: "Cá", icon: "🐟" },
+        { id: "cua", name: "Cua", icon: "🦀" },
+        { id: "tom", name: "Tôm", icon: "🦐" },
+      ];
+
+      const chipValues = [5000, 10000, 20000, 50000, 100000, 200000, 500000];
+
+      let bets = {};
+      let balance = 0;
+      let isPlaying = false;
+      let timerInterval;
+      let currentBetValue = 10000; // Mặc định 10k
+
+      const TIME_LIMIT = 15;
+      const INITIAL_CAPITAL = 10000000;
+
+      // DOM
+      const boardEl = document.getElementById("game-board");
+      const chipContainer = document.getElementById("chip-container");
+      const diceEls = [
+        document.getElementById("dice1"),
+        document.getElementById("dice2"),
+        document.getElementById("dice3"),
+      ];
+      const balanceEl = document.getElementById("balance");
+      const countdownEl = document.getElementById("countdown");
+      const btnStart = document.getElementById("btn-start");
+      const modalEl = document.getElementById("result-modal");
+      const msgOverlay = document.getElementById("message-overlay");
+
+      function initGame() {
+        const storedBalance = localStorage.getItem("balance");
+        balance = storedBalance ? Number(storedBalance) : INITIAL_CAPITAL;
+
+        // Tạo chip
+        renderChips();
+
+        // Tạo bàn cược
+        boardEl.innerHTML = "";
+        animals.forEach((animal) => {
+          bets[animal.id] = 0;
+          const box = document.createElement("div");
+          box.className = "bet-box disabled";
+          box.id = `box-${animal.id}`;
+          box.onclick = () => placeBet(animal.id);
+          box.innerHTML = `
+            <span class="animal-icon">${animal.icon}</span>
+            <div style="font-weight:bold; color: #333; font-size:0.9rem">${animal.name}</div>
+            <div class="bet-amount"><span id="bet-${animal.id}">0</span></div>
+          `;
+          boardEl.appendChild(box);
+        });
+
+        updateUI();
+      }
+
+      // --- LOGIC CHIP (MỚI) ---
+      function renderChips() {
+        chipContainer.innerHTML = "";
+        chipValues.forEach((val) => {
+          const btn = document.createElement("div");
+          btn.className = `chip ${val === currentBetValue ? "active" : ""}`;
+          btn.setAttribute("data-val", val);
+          // Hiển thị k cho gọn (ví dụ 5000 -> 5k)
+          btn.innerText = val >= 1000 ? val / 1000 + "k" : val;
+          btn.onclick = () => selectChip(val);
+          chipContainer.appendChild(btn);
+        });
+      }
+
+      function selectChip(val) {
+        currentBetValue = val;
+        // Cập nhật giao diện
+        document
+          .querySelectorAll(".chip")
+          .forEach((c) => c.classList.remove("active"));
+        document
+          .querySelector(`.chip[data-val="${val}"]`)
+          .classList.add("active");
+      }
+
+      // --- LOGIC GAME ---
+      function startGame() {
+        if (balance < 5000) {
+          showMsg("⚠️ Bạn đã hết tiền! Vui lòng nạp thêm.");
+          return;
+        }
+
+        resetBets();
+        isPlaying = true;
+        btnStart.style.display = "none";
+        diceEls.forEach((dice) => (dice.innerText = "❓"));
+
+        document
+          .querySelectorAll(".bet-box")
+          .forEach((box) => box.classList.remove("disabled"));
+
+        let timeLeft = TIME_LIMIT;
+        countdownEl.innerText = timeLeft;
+
+        timerInterval = setInterval(() => {
+          timeLeft--;
+          countdownEl.innerText = timeLeft;
+          if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            endBettingPhase();
+          }
+        }, 1000);
+      }
+
+      function placeBet(animalId) {
+        if (!isPlaying) return;
+
+        if (balance >= currentBetValue) {
+          balance -= currentBetValue;
+          bets[animalId] += currentBetValue;
+
+          // Hiệu ứng
+          const box = document.getElementById(`box-${animalId}`);
+          box.style.transform = "scale(0.9)";
+          setTimeout(() => (box.style.transform = "scale(1)"), 100);
+
+          updateUI();
+          document.getElementById(`bet-${animalId}`).innerText = formatMoney(
+            bets[animalId]
+          );
+        } else {
+          showMsg("⚠️ Không đủ tiền cho mức cược này!");
+        }
+      }
+
+      function endBettingPhase() {
+        isPlaying = false;
+        document
+          .querySelectorAll(".bet-box")
+          .forEach((box) => box.classList.add("disabled"));
+
+        countdownEl.innerText = "Lắc...";
+        diceEls.forEach((dice) => dice.classList.add("shaking"));
+
+        setTimeout(() => {
+          diceEls.forEach((dice) => dice.classList.remove("shaking"));
+          rollDice();
+        }, 2000);
+      }
+
+      function rollDice() {
+        const results = [];
+        for (let i = 0; i < 3; i++) {
+          const r = animals[Math.floor(Math.random() * animals.length)];
+          results.push(r);
+          diceEls[i].innerText = r.icon;
+        }
+        calculateWinnings(results);
+      }
+
+      function calculateWinnings(results) {
+        let totalWin = 0;
+        let totalBetReturn = 0;
+        const resultCounts = {};
+
+        results.forEach((item) => {
+          resultCounts[item.id] = (resultCounts[item.id] || 0) + 1;
+        });
+
+        animals.forEach((animal) => {
+          const betAmount = bets[animal.id];
+          const count = resultCounts[animal.id] || 0;
+          if (betAmount > 0 && count > 0) {
+            totalBetReturn += betAmount;
+            totalWin += betAmount * count;
+          }
+        });
+
+        balance += totalBetReturn + totalWin;
+        updateUI();
+
+        // Show Modal
+        const modalMsgEl = document.getElementById("modal-message");
+        const totalBet = Object.values(bets).reduce((a, b) => a + b, 0);
+
+        document.getElementById("modal-dice-display").innerHTML = results
+          .map((r) => `<span>${r.icon}</span>`)
+          .join("");
+
+        if (totalBet === 0) {
+          modalMsgEl.innerHTML = `<div style="color:#777">Bạn chưa đặt cược ván này!</div>`;
+        } else if (totalWin > 0) {
+          modalMsgEl.innerHTML = `
+                <div style="color:green; font-weight:bold;">THẮNG LỚN!</div>
+                <div style="color:green; font-size:1.4rem">+${formatMoney(
+                  totalWin
+                )}</div>`;
+          addHistory(`🎉 Thắng ${formatMoney(totalWin)}`);
+          balanceEl.classList.add("blink");
+          setTimeout(() => balanceEl.classList.remove("blink"), 1500);
+        } else {
+          modalMsgEl.innerHTML = `
+                <div style="color:#d32f2f">THUA CUỘC</div>
+                <div style="color:#d32f2f; font-size:1.2rem">-${formatMoney(
+                  totalBet
+                )}</div>`;
+          addHistory(`😢 Thua ${formatMoney(totalBet)}`);
+        }
+        modalEl.style.display = "flex";
+      }
+
+      // --- CHỨC NĂNG PHỤ ---
+      function updateUI() {
+        balanceEl.innerText = formatMoney(balance);
+        localStorage.setItem("balance", balance);
+      }
+
+      function formatMoney(num) {
+        return num.toLocaleString("vi-VN"); // Định dạng kiểu 100.000
+      }
+
+      function resetBets() {
+        animals.forEach((a) => {
+          bets[a.id] = 0;
+          document.getElementById(`bet-${a.id}`).innerText = "0";
+        });
+      }
+
+      function closeModal() {
+        modalEl.style.display = "none";
+        btnStart.style.display = "inline-block";
+        btnStart.innerText = "CHƠI TIẾP";
+      }
+
+      function showMsg(text) {
+        msgOverlay.innerText = text;
+        msgOverlay.style.display = "block";
+        setTimeout(() => (msgOverlay.style.display = "none"), 2000);
+      }
+
+      // Nạp tiền (Dùng Prompt cho nhanh gọn ở màn hình chính)
+      function promptAddMoney() {
+        let amount = prompt("Nhập số tiền muốn nạp (VNĐ):", "1000000");
+        if (amount && Number(amount) > 0) {
+          balance += Number(amount);
+          updateUI();
+          showMsg(`✅ Đã nạp thành công ${formatMoney(Number(amount))} đ`);
+        }
+      }
+
+      // Rút tiền
+      function promptWithdraw() {
+        let amount = prompt(
+          `Nhập số tiền muốn rút (Tối đa: ${formatMoney(balance)}):`,
+          ""
+        );
+        if (amount && Number(amount) > 0) {
+          let val = Number(amount);
+          if (val <= balance) {
+            balance -= val;
+            updateUI();
+            showMsg(`✅ Đã rút ${formatMoney(val)} đ`);
+          } else {
+            alert("❌ Số dư không đủ!");
+          }
+        }
+      }
+
+      function addHistory(text) {
+        const ul = document.getElementById("history");
+        const li = document.createElement("li");
+        li.innerText = text;
+        li.style.borderBottom = "1px solid #eee";
+        li.style.padding = "5px 0";
+        ul.prepend(li);
+        if (ul.children.length > 5) ul.removeChild(ul.lastChild);
+      }
+
+      initGame();
+    </script>
+  </body>
+</html>
